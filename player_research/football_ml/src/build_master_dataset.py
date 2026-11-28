@@ -2,8 +2,9 @@ import os
 import re
 import unicodedata
 import pandas as pd
-import numpy as np
 from rapidfuzz import process, fuzz
+
+from player_features import add_player_features
 
 # ==========================================
 # 1. CẤU HÌNH ĐƯỜNG DẪN & MÃ ĐỘI TUYỂN
@@ -241,70 +242,7 @@ num_cols = ["matches", "starts", "minutes", "90s", "goals", "assists", "goals_as
 for col in num_cols:
     df_master[col] = pd.to_numeric(df_master[col], errors='coerce').fillna(0)
 
-def get_position_group(pos):
-    pos = str(pos).upper()
-    if 'GK' in pos:
-        return 'GK'
-    elif 'DF' in pos or 'CB' in pos or 'LB' in pos or 'RB' in pos:
-        return 'DF'
-    elif 'MF' in pos or 'CM' in pos or 'DM' in pos or 'AM' in pos:
-        return 'MF'
-    elif 'FW' in pos or 'ST' in pos or 'RW' in pos or 'LW' in pos:
-        return 'FW'
-    return 'MF'
-
-df_master["position_group"] = df_master["position"].apply(get_position_group)
-
-n90_actual = np.maximum(df_master["90s"].values, 0.1)
-
-df_master["goals_p90"] = np.round(df_master["goals"] / n90_actual, 2)
-df_master["assists_p90"] = np.round(df_master["assists"] / n90_actual, 2)
-df_master["g_plus_a"] = df_master["goals"] + df_master["assists"]
-df_master["g_plus_a_p90"] = np.round(df_master["g_plus_a"] / n90_actual, 2)
-df_master["shots_p90"] = np.round(df_master["shots"] / n90_actual, 2)
-df_master["shots_on_target_p90"] = np.round(df_master["shots_on_target"] / n90_actual, 2)
-df_master["shot_accuracy_pct"] = np.where(
-    df_master["shots"] > 0, 
-    np.round((df_master["shots_on_target"] / df_master["shots"]) * 100, 1), 
-    0.0
-)
-df_master["tackles_won_p90"] = np.round(df_master["tackles_won"] / n90_actual, 2)
-df_master["interceptions_p90"] = np.round(df_master["interceptions"] / n90_actual, 2)
-
-# Tính overall_rating
-def calculate_overall_rating(row):
-    pos = row["position_group"]
-    mins = row["minutes"]
-    n90_raw = row["90s"]
-    n90_eff = max(n90_raw, 1.0)
-    
-    base_score = 65.0
-    time_factor = min(1.0, mins / 360.0) * 6.0
-    score = base_score + time_factor
-    
-    if pos == 'GK':
-        if mins > 0:
-            score += min(12.0, (row["clean_sheets"] * 3.0))
-            score += min(8.0, (row["save_pct"] * 0.08))
-            score -= (row["ga90"] * 1.5)
-    elif pos == 'DF':
-        score += min(10.0, (row["tackles_won"] / n90_eff) * 2.5)
-        score += min(10.0, (row["interceptions"] / n90_eff) * 2.5)
-        score += min(10.0, (row["g_plus_a"] * 2.5))
-    elif pos == 'MF':
-        score += min(12.0, (row["assists"] / n90_eff) * 5.0)
-        score += min(10.0, (row["goals"] / n90_eff) * 4.0)
-        score += min(6.0, (row["tackles_won"] / n90_eff) * 1.5)
-        score += min(6.0, (row["interceptions"] / n90_eff) * 1.5)
-    elif pos == 'FW':
-        score += min(16.0, (row["goals"] / n90_eff) * 5.0)
-        score += min(10.0, (row["assists"] / n90_eff) * 4.0)
-        score += min(5.0, (row["shot_accuracy_pct"] * 0.05))
-        
-    score -= (row["yellow_cards"] * 1.0 + row["red_cards"] * 3.0)
-    return float(np.round(np.clip(score, 55.0, 99.0), 1))
-
-df_master["overall_rating"] = df_master.apply(calculate_overall_rating, axis=1)
+df_master = add_player_features(df_master)
 
 # Export Master Dataset
 df_master.to_csv(OUTPUT_PATH, index=False, encoding='utf-8-sig')
