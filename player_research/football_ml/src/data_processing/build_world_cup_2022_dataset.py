@@ -1,13 +1,9 @@
-from pathlib import Path
-
 import pandas as pd
 
-from player_features import add_player_features
+from .dataset_paths import MASTER_2022_PATH, RAW_2022_DIR
+from .player_features import add_player_features
 
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "world_cup_2022"
-RAW_DIR = DATA_DIR / "raw"
-OUTPUT_PATH = DATA_DIR / "players_master_dataset_2022.csv"
 PLAYER_KEY = ["player_name", "national_team"]
 
 STANDARD_COLUMNS = {
@@ -41,7 +37,7 @@ KEEPER_COLUMNS = {
 
 def read_player_table(filename, columns):
     column_map = {"player": "player_name", "team": "national_team", **columns}
-    table = pd.read_csv(RAW_DIR / filename, usecols=list(column_map))
+    table = pd.read_csv(RAW_2022_DIR / filename, usecols=list(column_map))
     table = table.rename(columns=column_map)
     if table[PLAYER_KEY].isna().any().any() or table.duplicated(PLAYER_KEY).any():
         raise ValueError(f"{filename}: khóa cầu thủ và đội tuyển bị thiếu hoặc trùng")
@@ -90,5 +86,6 @@ def build_dataset():
 
 if __name__ == "__main__":
     dataset = build_dataset()
-    dataset.to_csv(OUTPUT_PATH, index=False, encoding="utf-8-sig")
-    print(f"Đã lưu {len(dataset)} cầu thủ World Cup 2022 vào {OUTPUT_PATH}")
+    MASTER_2022_PATH.parent.mkdir(parents=True, exist_ok=True)
+    dataset.to_csv(MASTER_2022_PATH, index=False, encoding="utf-8-sig")
+    print(f"Đã lưu {len(dataset)} cầu thủ World Cup 2022 vào {MASTER_2022_PATH}")

@@ -1,7 +1,8 @@
 # Báo Cáo Tổng Quan Dự Án & Tiến Độ Thực Hiện (Project Status Report)
 
+> Báo cáo lưu trữ theo thời điểm lập. Xem [README hiện tại](../../README.md) để biết cách chạy và trạng thái dự án.
+
 **Dự án**: World Cup 2026 Portal & Football Player Machine Learning Research  
-**Thư mục làm việc**: `/home/pham_vinh/Desktop/bai_tap_nhom_mnm`  
 **Cập nhật mới nhất**: 2026-09-18  
 
 ---
@@ -28,16 +29,16 @@ Dự án là một hệ thống toàn diện kết hợp giữa **Nghiên cứu 
 
 ### 🤖 PHẦN 2: MACHINE LEARNING & DỮ LIỆU (`player_research/football_ml/`)
 
-* **Hợp nhất Dữ liệu & Matching Cầu thủ (`src/build_master_dataset.py`)** *(Đã hoàn thành)*:
+* **Hợp nhất Dữ liệu & Matching Cầu thủ (`src/data_processing/build_master_dataset.py`)** *(Đã hoàn thành)*:
   * Đã triển khai thành công **Thuật toán Matching 4 vòng** (Exact, Name Reversal, Exception Map, Fuzzy Matching với `score >= 75%`).
   * Khớp thành công **1,044 / 1,248 cầu thủ (83.7%)** giữa danh sách World Cup 2026 và dữ liệu FBref.
   * Đã tiền xử lý dữ liệu: Fill 0 cho các ô rỗng, chuẩn hóa quốc tịch, CLB, ép kiểu dữ liệu số.
   * Đã tạo các chỉ số Per 90 (`goals_p90`, `assists_p90`, `tackles_won_p90`...) và tính toán cột Target `overall_rating`.
-  * **Đã xuất thành công tệp Master Dataset**: [data/players_master_dataset.csv](file:///home/pham_vinh/Desktop/bai_tap_nhom_mnm/player_research/football_ml/data/players_master_dataset.csv) (1,248 cầu thủ, 44 cột).
+  * **Đã xuất thành công tệp Master Dataset**: [data/players_master_dataset.csv](../../player_research/football_ml/data/world_cup_2026/processed/players_master_dataset.csv) (1,248 cầu thủ, 44 cột).
 * **Huấn luyện Mô hình Machine Learning (`src/train_model.py`)** *(Đã hoàn thành)*:
   * Đã viết script và huấn luyện thành công 2 mô hình **Random Forest** và **XGBoost**.
   * **Mô hình xuất sắc nhất**: **XGBoost** đạt độ chính xác **R² Score = 0.9026 (90.26%)**, chỉ số lỗi **MAE = 0.85 điểm**.
-  * **Đã xuất thành công tệp mô hình**: [models/player_rating_model.joblib](file:///home/pham_vinh/Desktop/bai_tap_nhom_mnm/player_research/football_ml/models/player_rating_model.joblib).
+  * **Đã xuất thành công tệp mô hình**: `models/player_rating_model.joblib`.
 
 ---
 
@@ -57,5 +58,5 @@ Dự án là một hệ thống toàn diện kết hợp giữa **Nghiên cứu 
 ## 🎯 4. Các Bước Tiếp Theo Cần Thực Hiện (Next Steps)
 
 1. **Về Web Frontend**:
-   * Viết logic JavaScript trong [scripts.js](file:///home/pham_vinh/Desktop/bai_tap_nhom_mnm/player_research/scripts.js) đọc tệp `players_master_dataset.csv`.
+   * Viết logic JavaScript trong `scripts.js` đọc tệp `players_master_dataset.csv`.
    * Hoàn thiện trang `predict.html` hiển thị bảng xếp hạng dự đoán phong độ cầu thủ và công cụ tìm kiếm cầu thủ.

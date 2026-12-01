@@ -1,10 +1,12 @@
 # Báo Cáo Phân Tích & Các Vấn Đề Của Bộ Dữ Liệu Football ML
 
+> Báo cáo lưu trữ theo thời điểm lập. Xem [README hiện tại](../../README.md) để biết cách chạy và trạng thái dự án.
+
 ---
 
 ## 📌 1. Tổng Quan Dữ Liệu Hiện Tại
 
-Dự án nghiên cứu dữ liệu cầu thủ hiện lưu trữ 7 tệp CSV chính tại đường dẫn `player_research/football_ml/data/`:
+Dự án nghiên cứu dữ liệu cầu thủ hiện lưu trữ 7 tệp CSV chính tại đường dẫn `player_research/football_ml/data/world_cup_2026/raw/`:
 
 | Tệp Dữ Liệu | Số Dòng | Số Cột | Trạng Thái Dữ Liệu |
 | :--- | :---: | :---: | :--- |
@@ -66,7 +68,7 @@ Trong tệp `player_shooting_clean.csv`:
 
 1. **Crawl / Bổ sung dữ liệu bị thiếu**:
    * Kiểm tra lại mã nguồn cào dữ liệu FBref/StatsBomb để lấy đầy đủ các cột bị khuyết trong `player_defense`, `player_passing`, và `player_gca`.
-2. **Hoàn thiện Script Matching (`src/check_matching.py`)**:
+2. **Hoàn thiện Script Matching (`src/data_processing/check_matching.py`)**:
    * Áp dụng `rapidfuzz` với ngưỡng tương đồng (threshold >= 85%) để tự động map 364 cầu thủ chưa ghép nối.
 3. **Tiền xử lý & Điền dữ liệu khuyết (Imputation)**:
    * Thay thế các giá trị `NaN` ở các chỉ số tỷ lệ bằng `0.0`.

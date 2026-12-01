@@ -1,1 +1,1 @@
-*.html filter=lfs diff=lfs merge=lfs -text
+player_research/football_ml/report/players_report.html filter=lfs diff=lfs merge=lfs -text

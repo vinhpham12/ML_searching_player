@@ -1,24 +1,12 @@
-import os
 import re
 import unicodedata
+
 import pandas as pd
 from rapidfuzz import process, fuzz
 
-from player_features import add_player_features
+from .dataset_paths import MASTER_2026_PATH, RAW_2026_DIR, UNMATCHED_2026_PATH
+from .player_features import add_player_features
 
-# ==========================================
-# 1. CẤU HÌNH ĐƯỜNG DẪN & MÃ ĐỘI TUYỂN
-# ==========================================
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(BASE_DIR, "data")
-
-RAW_PATH = os.path.join(DATA_DIR, "players_raw.csv")
-STD_PATH = os.path.join(DATA_DIR, "player_standard_clean.csv")
-SHOOT_PATH = os.path.join(DATA_DIR, "player_shooting_clean.csv")
-DEF_PATH = os.path.join(DATA_DIR, "player_defense_clean.csv")
-KEEP_PATH = os.path.join(DATA_DIR, "player_keeper_clean.csv")
-
-OUTPUT_PATH = os.path.join(DATA_DIR, "players_master_dataset.csv")
 
 TEAM_MAP = {
     'ALG':'DZ', 'ARG':'AR', 'AUT':'AT', 'AUS':'AU', 'BIH':'BA',
@@ -53,9 +41,6 @@ EXCEPTIONS = {
 }
 
 
-# ==========================================
-# 2. HÀM CHUẨN HÓA CHUỖI
-# ==========================================
 def norm(s):
     if pd.isna(s):
         return ""
@@ -80,15 +65,12 @@ def clean_club_name(val):
     return s
 
 
-# ==========================================
-# 3. NẠP DỮ LIỆU & TIỀN XỬ LÝ SƠ BỘ
-# ==========================================
 print("🚀 Đang nạp các file dữ liệu CSV...")
-df_raw = pd.read_csv(RAW_PATH)
-df_std = pd.read_csv(STD_PATH)
-df_shoot = pd.read_csv(SHOOT_PATH)
-df_def = pd.read_csv(DEF_PATH)
-df_keep = pd.read_csv(KEEP_PATH)
+df_raw = pd.read_csv(RAW_2026_DIR / "players_raw.csv")
+df_std = pd.read_csv(RAW_2026_DIR / "player_standard_clean.csv")
+df_shoot = pd.read_csv(RAW_2026_DIR / "player_shooting_clean.csv")
+df_def = pd.read_csv(RAW_2026_DIR / "player_defense_clean.csv")
+df_keep = pd.read_csv(RAW_2026_DIR / "player_keeper_clean.csv")
 
 df_std["team_code"] = df_std["national_team"].apply(clean_team_code)
 df_shoot["team_code"] = df_shoot["national_team"].apply(clean_team_code)
@@ -141,9 +123,6 @@ for _, row in df_keep.iterrows():
         fbref_data[key]["clean_sheet_pct"] = row.get("clean_sheet_pct", 0.0)
 
 
-# ==========================================
-# 4. MATCHING VÀ TIỀN XỬ LÝ ĐIỀN 0 (IMPUTATION)
-# ==========================================
 print("\n🔄 Đang chạy Matching & Tiền xử lý dữ liệu khuyết...")
 
 matched_records = []
@@ -152,14 +131,12 @@ for _, row in df_raw.iterrows():
     raw_norm = norm(raw_name)
     raw_nat = str(row["national_team"]).strip().upper()
     team_code = TEAM_MAP.get(raw_nat, raw_nat)
-    
+
     match_key = None
-    
-    # Vòng 1
+
     if (raw_norm, team_code) in fbref_data:
         match_key = (raw_norm, team_code)
-        
-    # Vòng 2
+
     if not match_key:
         parts = raw_norm.split()
         if len(parts) >= 2:
@@ -167,14 +144,12 @@ for _, row in df_raw.iterrows():
             if (moved_norm, team_code) in fbref_data:
                 match_key = (moved_norm, team_code)
 
-    # Vòng 3
     if not match_key and (raw_norm, team_code) in EXCEPTIONS:
         target_fb_name = EXCEPTIONS[(raw_norm, team_code)]
         target_norm = norm(target_fb_name)
         if (target_norm, team_code) in fbref_data:
             match_key = (target_norm, team_code)
 
-    # Vòng 4
     if not match_key:
         candidates = [k[0] for k in fbref_data.keys() if k[1] == team_code]
         if candidates:
@@ -182,7 +157,7 @@ for _, row in df_raw.iterrows():
             queries = [raw_norm]
             if len(parts) >= 2:
                 queries.append(" ".join([parts[-1]] + parts[:-1]))
-                
+
             best_cand = None
             best_score = 0.0
             for q in queries:
@@ -190,7 +165,7 @@ for _, row in df_raw.iterrows():
                 if res and res[1] > best_score:
                     best_cand = res[0]
                     best_score = res[1]
-                    
+
             if best_cand and best_score >= 75.0:
                 match_key = (best_cand, team_code)
 
@@ -205,12 +180,11 @@ for _, row in df_raw.iterrows():
         "height_cm": pd.to_numeric(row.get("height_cm"), errors='coerce'),
         "is_matched": 1 if match_key else 0
     }
-    
+
     if match_key:
         stats = fbref_data[match_key]
         rec.update(stats)
     else:
-        # Tiền xử lý: Điền 0 và 'Not in FBref' cho các cầu thủ không match được
         rec.update({
             "fbref_name": "Not in FBref", "matches": 0, "starts": 0, "minutes": 0, "90s": 0.0,
             "goals": 0, "assists": 0, "goals_assists": 0, "goals_minus_pk": 0,
@@ -219,24 +193,20 @@ for _, row in df_raw.iterrows():
             "goals_against": 0.0, "ga90": 0.0, "shots_on_target_against": 0.0,
             "saves": 0.0, "save_pct": 0.0, "clean_sheets": 0.0, "clean_sheet_pct": 0.0
         })
-        
+
     matched_records.append(rec)
 
 df_master = pd.DataFrame(matched_records)
 
 
-# ==========================================
-# 5. TIỀN XỬ LÝ HOÀN THIỆN (IMPUTATION & FEATURE ENGINEERING)
-# ==========================================
 print("🧹 Đang thực hiện Tiền xử lý dữ liệu khuyết (Imputation = 0)...")
 
-# Điền 0 / trung bình cho age/height nếu bị trống
 df_master["age"] = df_master["age"].fillna(df_master["age"].median())
 df_master["height_cm"] = df_master["height_cm"].fillna(df_master["height_cm"].median())
 
-num_cols = ["matches", "starts", "minutes", "90s", "goals", "assists", "goals_assists", 
+num_cols = ["matches", "starts", "minutes", "90s", "goals", "assists", "goals_assists",
             "goals_minus_pk", "penalties", "penalties_attempted", "yellow_cards", "red_cards",
-            "shots", "shots_on_target", "tackles_won", "interceptions", "goals_against", 
+            "shots", "shots_on_target", "tackles_won", "interceptions", "goals_against",
             "ga90", "shots_on_target_against", "saves", "save_pct", "clean_sheets", "clean_sheet_pct"]
 
 for col in num_cols:
@@ -244,14 +214,13 @@ for col in num_cols:
 
 df_master = add_player_features(df_master)
 
-# Export Master Dataset
-df_master.to_csv(OUTPUT_PATH, index=False, encoding='utf-8-sig')
+MASTER_2026_PATH.parent.mkdir(parents=True, exist_ok=True)
+df_master.to_csv(MASTER_2026_PATH, index=False, encoding='utf-8-sig')
 
-# Cập nhật cả file players_unmatched.csv với điền 0 đầy đủ
 df_unmatched = df_master[df_master["is_matched"] == 0]
-df_unmatched.to_csv(os.path.join(DATA_DIR, "players_unmatched.csv"), index=False, encoding='utf-8-sig')
+df_unmatched.to_csv(UNMATCHED_2026_PATH, index=False, encoding='utf-8-sig')
 
 print(f"\n✅ TIỀN XỬ LÝ HOÀN TẤT & ĐÃ XUẤT THÀNH CÔNG:")
-print(f"  📍 Tệp Master Dataset: {OUTPUT_PATH}")
-print(f"  📍 Tệp Cầu thủ chưa khớp (Đã điền 0): {os.path.join(DATA_DIR, 'players_unmatched.csv')}")
+print(f"  📍 Tệp Master Dataset: {MASTER_2026_PATH}")
+print(f"  📍 Tệp Cầu thủ chưa khớp (Đã điền 0): {UNMATCHED_2026_PATH}")
 print(f"  ✨ Tổng số ô Null còn lại trong Master Dataset: {df_master.isnull().sum().sum()}")

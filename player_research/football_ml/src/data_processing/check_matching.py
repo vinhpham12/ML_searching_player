@@ -1,10 +1,13 @@
-import pandas as pd
 import unicodedata
+
+import pandas as pd
 from rapidfuzz import process, fuzz
 
+from .dataset_paths import RAW_2026_DIR
 
-raw = pd.read_csv("data/players_raw.csv")
-std = pd.read_csv("data/player_standard_clean.csv")
+
+raw = pd.read_csv(RAW_2026_DIR / "players_raw.csv")
+std = pd.read_csv(RAW_2026_DIR / "player_standard_clean.csv")
 
 
 team_map = {
@@ -33,10 +36,6 @@ def norm(s):
     return s.lower().strip()
 
 
-# ==========================================
-# TAO DICTIONARY FBREF
-# ==========================================
-
 std_keys = {}
 
 for _, row in std.iterrows():
@@ -46,10 +45,6 @@ for _, row in std.iterrows():
 
     std_keys[(name, team)] = row["player_name"]
 
-
-# ==========================================
-# EXACT MATCH
-# ==========================================
 
 matched = 0
 normal = 0
@@ -62,9 +57,6 @@ for _, row in raw.iterrows():
     raw_name = norm(row["player_name"])
     raw_team = team_map.get(row["national_team"], "")
 
-    # ------------------------------
-    # Cach 1: ten giong nhau
-    # ------------------------------
 
     if (raw_name, raw_team) in std_keys:
 
@@ -72,10 +64,6 @@ for _, row in raw.iterrows():
         normal += 1
         continue
 
-
-    # ------------------------------
-    # Cach 2: dua tu cuoi len dau
-    # ------------------------------
 
     parts = raw_name.split()
 
@@ -113,10 +101,6 @@ print("Tổng match:", matched)
 print("Unmatched:", len(unmatched))
 
 
-# ==========================================
-# FUZZY MATCH
-# ==========================================
-
 print("\n==========================================")
 print("FUZZY MATCH - 364 UNMATCHED")
 print("==========================================")
@@ -141,10 +125,6 @@ for original_name, original_team, raw_name, raw_team in unmatched:
         continue
 
 
-    # --------------------------------------
-    # Tao them dang "ten cuoi len dau"
-    # --------------------------------------
-
     parts = raw_name.split()
 
     queries = [raw_name]
@@ -157,10 +137,6 @@ for original_name, original_team, raw_name, raw_team in unmatched:
 
         queries.append(moved_name)
 
-
-    # --------------------------------------
-    # Tim ket qua tot nhat
-    # --------------------------------------
 
     best = None
 
